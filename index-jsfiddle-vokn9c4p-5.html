@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>しおかぜ、いしづち、南風、あしずり、しまんと</title>
+
+  <style>
+    body { background: #222; color: white; font-family: "Heisei Mincho", "Hiragino Mincho ProN", "MS Mincho", serif; margin: 0; }
+span, div { font-weight: bold !important; }
+
+.lcd-container { width: 750px; height: 110px; background: #111; padding: 0 10px; border-radius: 4px; margin: 20px; box-shadow: inset 0 0 10px #000, 0 5px 15px rgba(0,0,0,0.8); border: 1px solid #444; display: flex; align-items: center; }
+.lcd-black-area { background: black; width: 100%; height: 100%; position: relative; overflow: hidden; display: flex; align-items: center; }
+
+.side-info-left { width: 125px; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: black; flex-shrink: 0; }
+.car-info-row { color: #ff9900; height: 45px; display: flex; align-items: flex-end; line-height: 1; margin-bottom: 4px; }
+.car-num { font-size: 44px; transform: scaleY(1.3); transform-origin: bottom; margin-right: 4px; }
+.car-unit { font-size: 28px; padding-bottom: 2px; }
+
+.seat-box { border: 1.5px solid white; font-size: 22px; width: 105px; height: 38px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; overflow: hidden; }
+#seat-display { display: inline-block; white-space: pre; line-height: 1; text-align: center; }
+#seat-display.long-text { transform: scaleX(0.7); transform-origin: center center; }
+
+.seat-box.reserved { border-color: #00ff00; color: #00ff00; }
+.seat-box.free { border-color: white; color: white; }
+.seat-box.green { border-color: #00ff00; color: #00ff00; }
+
+#display-area { flex: 1; height: 100%; position: relative; overflow: hidden; margin-left: 15px; display: flex; flex-direction: column; justify-content: center; }
+.sync-row-top {
+  height: 45px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-bottom: 4px;
+  width: 100%;
+}
+#row-top, #arrival-top {
+  font-size: 38px;
+  padding-bottom: 2px;
+  white-space: pre;
+  transform: translateY(7px);
+}
+.sync-row-bottom {
+  height: 50px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  padding-bottom: 6px;
+  box-sizing: border-box;
+}
+
+#scroll-inner {
+  font-size: 32px;
+  line-height: 1.4;
+  white-space: pre;
+  position: absolute;
+  left: 0;
+  visibility: hidden;
+  top: 3px;
+}
+.arrival-flex { font-size: 32px; white-space: nowrap; width: 100%; display: flex; justify-content: center; align-items: center; gap: 0; }
+.main-text { position: absolute; white-space: pre; font-size: 68px; top: 50%; transform: translateY(-50%); visibility: hidden; left: 0; }
+
+.arrow-set { color: #00ff00; animation: blink 0.8s step-end infinite; font-size: 32px; }
+.side-left .right-arrows, .side-right .left-arrows { display: none; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+.orange { color: #ff9900; }
+.hidden { display: none !important; }
+
+/* コントロールパネル：もともとのシンプル版 */
+.controls { background: #333; padding: 15px; border-radius: 8px; width: 750px; margin: 20px; color: #eee; font-family: sans-serif; font-size: 13px; }
+.settings, .main-actions { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+.checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 5px; }
+.sw-btn { background: #444; color: #eee; border: none; padding: 5px 12px; cursor: pointer; }
+.sw-btn.active { background: #0055ff; color: white; }
+.btn-train { background: #0055ff; color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+.btn-main { background: #555; color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; }
+#terminal-btn.on { background: #ff4400; }
+
+#terminal-btn:disabled {
+  opacity: 1;
+  color: white;
+  cursor: default;
+}
+
+
+  </style>
+
+  
+</head>
+<body>
+  <div class="lcd-container">
+  <div class="lcd-black-area">
+    <div class="side-info-left">
+      <div class="car-info-row">
+        <span id="car-num-display" class="car-num">1</span><span class="car-unit">号車</span>
+      </div>
+      <div id="seat-display-box" class="seat-box reserved">
+        <span id="seat-display">指定席</span>
+      </div>
+    </div>
+    <div id="display-area">
+      <div id="text-frame" class="main-text"></div>
+      <div id="content-2rows" class="hidden">
+        <div class="sync-row-top">
+          <div id="row-top"></div>
+        </div>
+        <div class="sync-row-bottom">
+          <div id="scroll-inner"></div>
+        </div>
+      </div>
+      <div id="static-arrival" class="hidden">
+        <div class="sync-row-top">
+          <div id="arrival-top"></div>
+        </div>
+        <div class="sync-row-bottom">
+          <div id="arrival-inner-container" class="arrival-flex">
+          <span class="arrow-set left-arrows">◀◀◀</span>
+          <span style="width: 0.35em; display: inline-block;"></span> <span id="door-msg"></span>
+          <span style="width: 0.35em; display: inline-block;"></span> <span class="arrow-set right-arrows">▶▶▶</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="settings">
+    列車：<select id="train-name-select" onchange="updateTrainNums();">
+      <option value="しおかぜ">しおかぜ</option>
+      <option value="いしづち">いしづち</option>
+      <option value="南風">南風</option>
+      <option value="うずしお">うずしお</option>
+      <option value="しまんと">しまんと</option>
+      <option value="あしずり">あしずり</option>
+      <option value="剣山">剣山</option>
+      <option value="宇和海">宇和海</option>
+      <option value="モーニングEXP松山">モーニングEXP松山</option>
+      <option value="モーニングEXP高松">モーニングEXP高松</option>
+      <option value="むろと">むろと</option>
+    </select>
+    現在地：<select id="station-select" onchange="updateStopCheckboxes()"></select>
+    終着駅：<select id="dest-select" onchange="updateStopCheckboxes()"></select>
+    <span id="number-control">
+     号数：<select id="uzushio-num-select" onchange="updateStationList()"></select>
+    </span>
+    <button id="terminal-btn" class="off" disabled>終点：OFF</button>
+  </div>
+  <div id="stop-checkboxes" class="checkbox-group stop-selector" style="margin:10px 0; background: #444; padding: 10px; border-radius: 5px;"></div>
+  <div class="settings">
+    号車：
+    <script>for(let i=1;i<=8;i++) document.write(`<button class="sw-btn car-sw" onclick="setCar(${i})">${i}</button>`);</script>
+    席種：
+    <button id="sw-reserved" class="sw-btn active" onclick="setSeat('reserved')">指定席</button>
+    <button id="sw-free" class="sw-btn" onclick="setSeat('free')">自由席</button>
+    ドア：<button id="sw-door-left" class="sw-btn active" onclick="setDoorSide('left')">左</button>
+    <button id="sw-door-right" class="sw-btn" onclick="setDoorSide('right')">右</button>
+  </div>
+  <div class="main-actions">
+    <button class="btn-train" onclick="runTrainInfo()">列車案内</button>
+    <button class="btn-main" onclick="runNext()">次は</button>
+    <button class="btn-main" onclick="runSoon()">まもなく</button>
+  </div>
+</div>
+
+  <script>
+    const stations = [
+  { ja: "岡　山", en: "Okayama", code: "" },
+  { ja: "児　島", en: "Kojima", code: "" },
+  { ja: "高　松", en: "Takamatsu", code: "(Y00)(T28)" },
+  { ja: "坂　出", en: "Sakaide", code: "(Y08)" },
+  { ja: "宇多津", en: "Utazu", code: "(Y09)" },
+  { ja: "丸　亀", en: "Marugame", code: "(Y10)" },
+  { ja: "多度津", en: "Tadotsu", code: "(Y12)(D12)" },
+  { ja: "詫　間", en: "Takuma", code: "(Y14)" },
+  { ja: "高　瀬", en: "Takase", code: "(Y16)" },
+  { ja: "観音寺", en: "Kan-onji", code: "(Y19)" },
+  { ja: "川之江", en: "Kawanoe", code: "(Y22)" },
+  { ja: "伊予三島", en: "Iyo-Mishima", code: "(Y23)" },
+  { ja: "新居浜", en: "Niihama", code: "(Y29)" },
+  { ja: "伊予西条", en: "Iyo-Saijō", code: "(Y31)" },
+  { ja: "壬生川", en: "Nyūgawa", code: "(Y36)" },
+  { ja: "今　治", en: "Imabari", code: "(Y40)" },
+  { ja: "伊予北条", en: "Iyo-Hōjō", code: "(Y48)" },
+  { ja: "松　山", en: "Matsuyama", code: "(Y55)(U00)" },
+  { ja: "善通寺", en: "Zentsūji", code: "(D14)" },
+  { ja: "琴　平", en: "Kotohira", code: "(D15)" },
+  { ja: "阿波池田", en: "Awa-Ikeda", code: "(D22)(B25)" },
+  { ja: "大歩危", en: "Ōboke", code: "(D27)" },
+  { ja: "大　杉", en: "Ōsugi", code: "(D32)" },
+  { ja: "土佐山田", en: "Tosa-Yamada", code: "(D37)" },
+  { ja: "後　免", en: "Gomen", code: "(D40)" },
+  { ja: "高　知", en: "Kōchi", code: "(D45)(K00)" },
+  { ja: "　旭　", en: "Asahi", code: "(K03)" },
+  { ja: "朝　倉", en: "Asakura", code: "(K05)" },
+  { ja: "伊　野", en: "Ino", code: "(K07)" },
+  { ja: "佐　川", en: "Sakawa", code: "(K13)" },
+  { ja: "多ノ郷", en: "Ōnogō", code: "(K17)" },
+  { ja: "須　崎", en: "Susaki", code: "(K19)" },
+  { ja: "土佐久礼", en: "Tosa-Kure", code: "(K22)" },
+  { ja: "窪　川", en: "Kubokawa", code: "(K26)(TK26)" },
+  { ja: "土佐佐賀", en: "Tosa-Saga", code: "(TK30)" },
+  { ja: "土佐上川口", en: "Tosa-Kamikawaguchi", code: "(TK34)" },
+  { ja: "土佐入野", en: "Tosa-Irino", code: "(TK37)" },
+  { ja: "中　村", en: "Nakamura", code: "(TK40)" },
+  { ja: "平　田", en: "Hirata", code: "(TK45)" },
+  { ja: "宿　毛", en: "Sukumo", code: "(TK47)" },
+  { ja: "徳　島", en: "Tokushima", code: "(T00)(M00)" },
+  { ja: "勝　瑞", en: "Shōzui", code: "(T03)" },
+  { ja: "池　谷", en: "Ikenotani", code: "(T04)(N04)" },
+  { ja: "板　野", en: "Itano", code: "(T07)" },
+  { ja: "引　田", en: "Hiketa", code: "(T10)" },
+  { ja: "讃岐白鳥", en: "Sanuki-Shirotori", code: "(T11)" },
+  { ja: "三本松", en: "Sambommatsu", code: "(T12)" },
+  { ja: "讃岐津田", en: "Sanuki-Tsuda", code: "(T15)" },
+  { ja: "オレンジタウン", en: "Orange-Town", code: "(T18)" },
+  { ja: "志　度", en: "Shido", code: "(T19)" },
+  { ja: "屋　島", en: "Yashima", code: "(T23)" },
+  { ja: "栗　林", en: "Ritsurin", code: "(T25)" },
+  { ja: "蔵　本", en: "Kuramoto", code: "(B02)" },
+  { ja: "石　井", en: "Ishii", code: "(B05)" },
+  { ja: "鴨　島", en: "Kamojima", code: "(B09)" },
+  { ja: "阿波川島", en: "Awa-Kawashima", code: "(B11)" },
+  { ja: "阿波山川", en: "Awa-Yamakawa", code: "(B14)" },
+  { ja: "穴　吹", en: "Anabuki", code: "(B16)" },
+  { ja: "貞　光", en: "Sadamitsu", code: "(B18)" },
+  { ja: "阿波加茂", en: "Awa-Kamo", code: "(B22)" },
+  { ja: "伊予市", en: "Iyoshi", code: "(U05)" },
+  { ja: "伊予中山", en: "Iyo-Nakayama", code: "(U08)" },
+  { ja: "内　子", en: "Uchiko", code: "(U10)" },
+  { ja: "伊予大洲", en: "Iyo-Ōzu", code: "(U14)(S18)" },
+  { ja: "八幡浜", en: "Yawatahama", code: "(U18)" },
+  { ja: "卯之町", en: "Unomachi", code: "(U22)" },
+  { ja: "伊予吉田", en: "Iyo-Yoshida", code: "(U25)" },
+  { ja: "宇和島", en: "Uwajima", code: "(U28)(G47)" },
+  { ja: "阿波富田", en: "Awa-Tomida", code: "(M01)" },
+  { ja: "南小松島", en: "Minami-Komatsushima", code: "(M06)" },
+  { ja: "羽ノ浦", en: "Hanoura", code: "(M09)" },
+  { ja: "阿　南", en: "Anan", code: "(M12)" },
+  { ja: "阿波橘", en: "Awa-Tachibana", code: "(M14)" },
+  { ja: "桑　野", en: "Kuwano", code: "(M15)" },
+  { ja: "新　野", en: "Aratano", code: "(M16)" },
+  { ja: "由　岐", en: "Yuki", code: "(M18)" },
+  { ja: "日和佐", en: "Hiwasa", code: "(M21)" },
+  { ja: "牟　岐", en: "Mugi", code: "(M24)" },
+];
+
+// 列車ごとの運転経路
+const trainRoutes = {
+  "しおかぜ": [
+    "岡山", "児島", "宇多津", "丸亀", "多度津",
+    "詫間", "高瀬", "観音寺", "川之江", "伊予三島",
+    "新居浜", "伊予西条", "壬生川", "今治", "伊予北条", "松山"
+  ],
+
+  "いしづち": [
+    "高松", "坂出", "宇多津", "丸亀", "多度津",
+    "詫間", "高瀬", "観音寺", "川之江", "伊予三島",
+    "新居浜", "伊予西条", "壬生川", "今治", "伊予北条", "松山"
+  ],
+
+  "南風": [
+    "岡山", "児島", "宇多津", "丸亀", "多度津",
+    "善通寺", "琴平", "阿波池田", "大歩危", "大杉",
+    "土佐山田", "後免", "高知"
+  ],
+
+  "うずしお": [
+    "高松", "栗林", "屋島", "志度", "オレンジタウン",
+    "讃岐津田", "三本松", "讃岐白鳥", "引田",
+    "板野", "池谷", "勝瑞", "徳島"
+  ],
+
+  "しまんと": [
+    "高松", "坂出", "丸亀", "多度津",
+    "善通寺", "琴平", "阿波池田", "大歩危", "大杉",
+    "土佐山田", "後免", "高知", "旭", "朝倉", "伊野", "佐川",
+    "須崎", "土佐久礼", "窪川", "土佐佐賀",
+    "土佐上川口", "土佐入野", "中村", "平田", "宿毛" 
+  ],
+
+  "あしずり": [
+    "高知", "旭", "朝倉", "伊野", "佐川", "多ノ郷",
+    "須崎", "土佐久礼", "窪川", "土佐佐賀",
+    "土佐上川口", "土佐入野", "中村", "平田", "宿毛"
+  ],
+
+    "モーニングEXP松山": [
+    "新居浜", "伊予西条", "壬生川",
+    "今治", "伊予北条", "松山"
+  ],
+
+  "モーニングEXP高松": [
+    "伊予西条", "新居浜", "伊予三島",
+    "川之江", "観音寺", "高瀬", "詫間",
+    "多度津", "丸亀", "宇多津", "坂出", "高松"
+  ],
+
+  "剣山": [
+    "徳島", "蔵本", "石井", "鴨島", "阿波川島",
+    "阿波山川", "穴吹", "貞光", "阿波加茂", "阿波池田"
+  ],
+
+  "宇和海": [
+    "松山", "伊予市", "伊予中山", "内子", "伊予大洲",
+    "八幡浜", "卯之町", "伊予吉田", "宇和島"
+  ],
+
+  "むろと": [
+    "徳島", "阿波富田", "南小松島", "羽ノ浦", "阿南", "阿波橘", "桑野", "新野",
+    "由岐", "日和佐", "牟岐"
+  ] 
+};
+
+const defaultDestinations = {
+  "しおかぜ": "松　山",
+  "いしづち": "松　山",
+  "南風": "高　知",
+  "しまんと": "高　知",
+  "あしずり": "中　村"
+};
+
+// 列車ごとの始発駅・終着駅の設定
+const trainSettings = {
+  "しおかぜ": {
+    odd: {
+      start: "岡山",
+      dest: "松山"
+    },
+    even: {
+      start: "松山",
+      dest: "岡山"
+    },
+    exceptions: {
+      2: {
+        start: "伊予西条",
+        dest: "岡山"
+      },
+      29: {
+        start: "岡山",
+        dest: "伊予西条"
+      }
+    }
+  },
+
+  "いしづち": {
+    odd: {
+      start: "高松",
+      dest: "松山"
+    },
+    even: {
+      start: "松山",
+      dest: "高松"
+    },
+    exceptions: {
+      29: {
+        start: "高松",
+        dest: "伊予西条"
+      },
+      106: {
+        start: "松山",
+        dest: "新居浜"
+      }
+    }
+  },
+
+  "南風": {
+    odd: {
+      start: "岡山",
+      dest: "高知"
+    },
+    even: {
+      start: "高知",
+      dest: "岡山"
+    },
+    exceptions: {}
+  },
+
+  "しまんと": {
+    odd: {
+      start: "高松",
+      dest: "高知"
+    },
+    even: {
+      start: "高知",
+      dest: "高松"
+    },
+    exceptions: {
+      1: {
+        start: "高松",
+        dest: "中村"
+      },
+      4: {
+        start: "宿毛",
+        dest: "高松"
+      }
+    }
+  },
+
+  "あしずり": {
+    odd: {
+      start: "高知",
+      dest: "中村"
+    },
+    even: {
+      start: "中村",
+      dest: "高知"
+    },
+    exceptions: {
+      6: {
+        start: "宿毛",
+        dest: "高知"
+      },
+      7: {
+        start: "高知",
+        dest: "宿毛"
+      }
+    }
+  },
+
+  "モーニングEXP松山": {
+    odd: { start: "新居浜", dest: "松山" },
+    even: { start: "新居浜", dest: "松山" },
+    exceptions: {}
+  },
+
+  "モーニングEXP高松": {
+    odd: { start: "伊予西条", dest: "高松" },
+    even: { start: "伊予西条", dest: "高松" },
+    exceptions: {}
+  }
+
+    ,
+
+  "うずしお": {
+    odd: {
+      start: "高松",
+      dest: "徳島"
+    },
+    even: {
+      start: "徳島",
+      dest: "高松"
+    },
+    exceptions: {}
+  },
+
+  "剣山": {
+    odd: {
+      start: "徳島",
+      dest: "阿波池田"
+    },
+    even: {
+      start: "阿波池田",
+      dest: "徳島"
+    },
+    exceptions: {}
+  },
+
+  "宇和海": {
+    odd: {
+      start: "松山",
+      dest: "宇和島"
+    },
+    even: {
+      start: "宇和島",
+      dest: "松山"
+    },
+    exceptions: {}
+  },
+
+  "むろと": {
+    odd: {
+      start: "徳島",
+      dest: "牟岐"
+    },
+    even: {
+      start: "牟岐",
+      dest: "徳島"
+    },
+    exceptions: {}
+  }
+};
+
+let reservedDoorSide = 'left', isTerminal = false, currentSeq = 0, scrollSpeed = 260;
+
+function toFullWidth(n) { return n.toString().replace(/[0-9a-zA-Z]/g, s => String.fromCharCode(s.charCodeAt(0) + 0xFEE0)); }
+function fmt(name) { 
+  const c = name.replace(/\s/g,''); 
+  if (c.length === 2) return c[0] + "　" + c[1];
+  return name; 
+}
+
+function setCar(n) { 
+  document.getElementById('car-num-display').innerText = n; 
+  document.querySelectorAll('.car-sw').forEach((btn, i) => btn.classList.toggle('active', (i + 1) === n));
+}
+
+function setSeat(t) { 
+  const s = document.getElementById('seat-display'); 
+  const box = document.getElementById('seat-display-box');
+  // グリーン席の判定を削除し、指定席か自由席かのみに
+  const label = t === 'reserved' ? '指定席' : '自由席';
+  
+  s.innerText = label;
+  // 文字数によるクラス判定（指定席・自由席は3文字なので基本不要ですが、念のため維持）
+  label.length >= 4 ? s.classList.add('long-text') : s.classList.remove('long-text');
+  
+  box.className = 'seat-box ' + t; 
+  
+  // ボタンの active クラス切り替え
+  ['reserved', 'free'].forEach(id => {
+    const btn = document.getElementById('sw-' + id);
+    if(btn) btn.classList.toggle('active', id === t);
+  });
+}
+
+function updateTrainNums() {
+  const tName = document.getElementById('train-name-select').value;
+
+  // モーニングEXPの場合は号数を非表示にする
+  document.getElementById('number-control').style.display =
+    tName.startsWith("モーニングEXP") ? "none" : "";
+
+  const numSelect = document.getElementById('uzushio-num-select');
+  numSelect.innerHTML = "";
+  let min = 1, max = 30;
+  if (tName === "しまんと") max = 4;
+  else if (tName === "南風") max = 28;
+  else if (tName === "あしずり") max = 14;
+  else if (tName === "うずしお") max = 30;
+  else if (tName === "宇和海") max = 30;
+  else if (tName === "剣山") max = 7;
+  else if (tName === "むろと") max = 2;
+
+  for (let i = min; i <= max; i++) {
+    if (tName === "いしづち" && i === 2) continue;
+    numSelect.add(new Option(`${i}号`, i));
+  }
+
+  if (tName === "いしづち") {
+    [101, 102, 103, 104, 106].forEach(i => {
+      numSelect.add(new Option(`${i}号`, i));
+    });
+  }
+
+  if (tName === "うずしお") {
+  [31, 33].forEach(i => {
+    numSelect.add(new Option(`${i}号`, i));
+  });
+}
+
+if (tName === "宇和海") {
+  [31, 32].forEach(i => {
+    numSelect.add(new Option(`${i}号`, i));
+  });
+}
+  updateStationList();
+}
+
+function updateStationList() {
+  const tName = document.getElementById('train-name-select').value;
+  const num = parseInt(document.getElementById('uzushio-num-select').value);
+
+  const sSelect = document.getElementById('station-select');
+  const dSelect = document.getElementById('dest-select');
+
+  sSelect.innerHTML = "";
+  dSelect.innerHTML = "";
+
+  const route = trainRoutes[tName];
+  const settings = trainSettings[tName];
+
+  if (!route || !settings || isNaN(num)) return;
+
+  // 奇数・偶数による基本設定
+  const direction = num % 2 === 1 ? "odd" : "even";
+  let setting = settings[direction];
+
+  // 号数ごとの例外設定があれば優先
+  if (settings.exceptions?.[num]) {
+    setting = settings.exceptions[num];
+  }
+
+  const start = setting.start;
+  const dest = setting.dest;
+
+  // 始発駅・終着駅の位置を取得
+  const startPos = route.indexOf(start);
+  const destPos = route.indexOf(dest);
+
+  if (startPos === -1 || destPos === -1) {
+    console.error("始発駅または終着駅が経路にありません", tName, num);
+    return;
+  }
+
+  // 始発駅から終着駅までの駅を取得
+  let activeRoute = route.slice(
+    Math.min(startPos, destPos),
+    Math.max(startPos, destPos) + 1
+  );
+
+  // 逆方向なら駅の順番を反転
+  if (startPos > destPos) {
+    activeRoute.reverse();
+  }
+
+  // 駅の選択肢を作成
+  activeRoute.forEach(name => {
+    const index = stations.findIndex(
+      st => st.ja.replace(/\s/g, '') === name
+    );
+
+    if (index === -1) return;
+
+    const option = new Option(name, index);
+
+    sSelect.add(option);
+    dSelect.add(option.cloneNode(true));
+  });
+
+  // 始発駅・終着駅を初期選択
+  sSelect.selectedIndex = 0;
+  dSelect.selectedIndex = dSelect.options.length - 1;
+
+  updateStopCheckboxes();
+}
+
+function updateStopCheckboxes() {
+  const tName = document.getElementById('train-name-select').value;
+  const num = parseInt(document.getElementById('uzushio-num-select').value);
+
+  const sIdx = parseInt(document.getElementById('station-select').value);
+  const dIdx = parseInt(document.getElementById('dest-select').value);
+
+  const container = document.getElementById('stop-checkboxes');
+  container.innerHTML = "";
+
+  if (isNaN(sIdx) || isNaN(dIdx)) return;
+    // 現在地と行先が一致したら終点を自動ON
+  const terminalBtn = document.getElementById('terminal-btn');
+  isTerminal = sIdx === dIdx;
+  terminalBtn.className = isTerminal ? 'on' : 'off';
+  terminalBtn.innerText = `終点：${isTerminal ? 'ON' : 'OFF'}`;
+
+  const route = trainRoutes[tName];
+
+  const sPos = route.findIndex(name =>
+    stations[sIdx].ja.replace(/\s/g, '') === name
+  );
+
+  const dPos = route.findIndex(name =>
+    stations[dIdx].ja.replace(/\s/g, '') === name
+  );
+
+  if (sPos === -1 || dPos === -1 || sPos === dPos) return;
+
+  const isDown = sPos < dPos;
+
+  const range = isDown
+    ? route.slice(sPos + 1, dPos)
+    : route.slice(dPos + 1, sPos).reverse();
+
+  range.forEach(stationName => {
+    const st = stations.find(
+      st => st.ja.replace(/\s/g, '') === stationName
+    );
+
+    if (!st) return;
+
+    let isStop = true;
+
+    // 南風：大杉の停車駅設定
+    if (tName === "南風" && stationName === "大杉") {
+      const stopD = [1, 3, 17, 19, 21, 23, 25, 27];
+      const stopU = [2, 4, 10, 16, 20, 22, 24, 26, 28];
+
+      isStop = isDown
+        ? stopD.includes(num)
+        : stopU.includes(num);}
+
+    if (tName === "うずしお" && stationName === "勝瑞") {
+      const stopD = [1, 3, 5, 25, 27, 31, 33];
+      const stopU = [2, 4, 6, 28, 30];
+
+      isStop = isDown
+        ? stopD.includes(num)
+        : stopU.includes(num);}
+
+    if (tName === "うずしお" && stationName === "池谷") {
+      isStop = ![25, 28, 30, 33].includes(num);
+    }
+
+    if (tName === "うずしお" && stationName === "引田") {
+      isStop = num !== 6;
+    }
+
+    if (tName === "うずしお" && stationName === "讃岐白鳥") {
+      const stopD = [3, 5, 25, 29, 31, 33];
+      const stopU = [2, 4, 6, 28];
+
+      isStop = isDown
+        ? stopD.includes(num)
+        : stopU.includes(num);}
+
+    if (tName === "うずしお" && stationName === "讃岐津田") {
+      const stopD = [3, 27, 29, 31, 33];
+      const stopU = [2, 4, 28];
+
+      isStop = isDown
+        ? stopD.includes(num)
+        : stopU.includes(num);}
+
+    if (tName === "うずしお" && stationName === "オレンジタウン") {
+      const stopD = [1, 3, 25, 27, 33];
+      const stopU = [2, 4, 26];
+
+      isStop = isDown
+        ? stopD.includes(num)
+        : stopU.includes(num);}
+
+    if (
+  (tName === "しおかぜ" || tName === "いしづち") &&
+  stationName === "詫間"
+) {
+  const stopD = [1, 3, 23, 25, 27, 29, 101, 103];
+  const stopU = [2, 4, 6, 8, 30, 102];
+
+  isStop = isDown
+    ? stopD.includes(num)
+    : stopU.includes(num);
+}
+    
+    if (
+  (tName === "しおかぜ" || tName === "いしづち") &&
+  stationName === "高瀬"
+) {
+  const stopD = [23, 25, 27, 29, 101, 103];
+  const stopU = [2, 4, 6, 30, 102];
+
+  isStop = isDown
+    ? stopD.includes(num)
+    : stopU.includes(num);
+}
+
+    if (
+  (tName === "しおかぜ" || tName === "いしづち") &&
+  stationName === "伊予北条"
+) {
+  const stopD = [1, 13, 15, 17, 19, 21, 23, 25, 27, 101, 103];
+  const stopU = [4, 6, 8, 10, 12, 26, 28, 30, 102, 104, 106];
+
+  isStop = isDown
+    ? stopD.includes(num)
+    : stopU.includes(num);
+}
+    if (tName === "いしづち" && stationName === "宇多津") {
+      isStop = ![101, 102, 104].includes(num);}
+
+    if (tName === "しまんと" && stationName === "土佐上川口") {
+      const stopD = [1];
+      const stopU = [];
+
+      isStop = isDown
+        ? stopD.includes(num)
+        : stopU.includes(num);}
+
+    if (
+  tName === "あしずり" &&
+  (stationName === "旭" || stationName === "朝倉")
+) {
+      const stopD = [3, 5, 7, 9, 11, 13];
+      const stopU = [2, 4, 8, 10, 12, 14];
+
+      isStop = isDown
+        ? stopD.includes(num)
+        : stopU.includes(num);}
+
+    if (tName === "あしずり" && stationName === "多ノ郷") {
+      const stopD = [9, 11, 13];
+      const stopU = [2, 4];
+
+      isStop = isDown
+        ? stopD.includes(num)
+        : stopU.includes(num);}
+
+    if (tName === "あしずり" && stationName === "土佐上川口") {
+      const stopD = [5];
+      const stopU = [8];
+
+      isStop = isDown
+        ? stopD.includes(num)
+        : stopU.includes(num);}
+
+    if (tName === "宇和海" && stationName === "伊予中山") {
+      const stopD = [23, 25, 27, 31];
+      const stopU = [2, 4, 6];
+
+      isStop = isDown
+        ? stopD.includes(num)
+        : stopU.includes(num);}
+    
+    if (tName === "剣山" && stationName === "石井") {
+      isStop = ![3, 4].includes(num);
+    }
+
+
+    const label = document.createElement('label');
+
+    label.style.cssText =
+      "background: #555; padding: 2px 8px; border-radius: 3px; font-size: 11px; cursor: pointer; border: 1px solid #666; display: inline-block; margin-right: 5px;";
+
+    label.innerHTML = `
+      <input type="checkbox"
+        class="stop-check"
+        data-ja="${st.ja}"
+        data-en="${st.en}"
+        data-code="${st.code}"
+        ${isStop ? 'checked' : ''}>
+      ${stationName}
+    `;
+
+    container.appendChild(label);
+  });
+}
+
+const scrollTokens = new WeakMap();
+
+async function runScroll(html, el) {
+  // このスクロール専用の識別番号
+  const token = (scrollTokens.get(el) || 0) + 1;
+  scrollTokens.set(el, token);
+
+  // 前のアニメーションを停止
+  el.getAnimations().forEach(a => a.cancel());
+
+  el.style.visibility = 'hidden';
+  el.style.transform = '';
+  el.innerHTML = '';
+
+  // 表示の更新を確実に反映
+  await new Promise(requestAnimationFrame);
+
+  if (scrollTokens.get(el) !== token) return;
+
+  el.innerHTML = html;
+  el.style.display = 'inline-block';
+
+  // レイアウトを確定
+  const tw = el.scrollWidth;
+  const cw = document.getElementById('display-area').offsetWidth;
+
+  const sx = cw;
+  const ex = -tw;
+  const dur = (Math.abs(sx - ex) / scrollSpeed) * 1000;
+  const isMain = el.classList.contains('main-text');
+
+  const startTransform =
+    `translateX(${sx}px) ${isMain ? 'translateY(-50%)' : ''}`;
+
+  const endTransform =
+    `translateX(${ex}px) ${isMain ? 'translateY(-50%)' : ''}`;
+
+  el.style.transform = startTransform;
+  el.style.visibility = 'visible';
+
+  const anim = el.animate(
+    [
+      { transform: startTransform },
+      { transform: endTransform }
+    ],
+    {
+      duration: dur,
+      easing: 'linear'
+    }
+  );
+
+  try {
+    await anim.finished;
+  } catch (e) {
+    return;
+  }
+
+  // 古い処理が新しい表示に干渉しないようにする
+  if (scrollTokens.get(el) !== token) return;
+
+  anim.cancel();
+  el.style.visibility = 'hidden';
+  el.style.transform = '';
+  el.innerHTML = '';
+}
+
+window.runTrainInfo = async function() {
+  const sid = ++currentSeq, isValid = () => sid === currentSeq; reset();
+const sIdx = parseInt(document.getElementById('station-select').value);
+const dIdx = parseInt(document.getElementById('dest-select').value);
+
+// スクロール開始時に終点かどうかを判定
+isTerminal = sIdx === dIdx;
+const terminalState = isTerminal;
+
+// 終点ボタンの表示を更新
+const terminalBtn = document.getElementById('terminal-btn');
+terminalBtn.className = terminalState ? 'on' : 'off';
+terminalBtn.innerText = `終点：${terminalState ? 'ON' : 'OFF'}`;
+  const num = document.getElementById('uzushio-num-select').value;
+  const tName = document.getElementById('train-name-select').value;
+  const enMap = {"しおかぜ": "SHIOKAZE","南風": "NAMPŪ","しまんと": "SHIMANTO","いしづち": "ISHIZUCHI","あしずり": "ASHIZURI","うずしお": "UZUSHIO","剣山": "TSURUGISAN","宇和海": "UWAKAI","むろと": "MUROTO"};
+  const destJa = `<span class="orange">${fmt(stations[dIdx].ja)}</span>`;
+  const destEn = `<span class="orange">${stations[dIdx].en}</span><span style="color: white;">${stations[dIdx].code}</span>`;
+  const selectedChecks = document.querySelectorAll('.stop-check:checked');
+  const stopsJaArr = Array.from(selectedChecks).map(c => `<span class="orange">${fmt(c.dataset.ja)}</span>`);
+  const stopsEnArr = Array.from(selectedChecks).map(c =>
+  `<span class="orange">${c.dataset.en}</span><span style="color: white;">${c.dataset.code}</span>`
+  );
+  // --- ここから修正 ---
+  // 日本語：「特急」を赤色に
+  const isMorning = tName.startsWith("モーニングEXP");
+
+  const txtJa = terminalState
+  ? `ご乗車ありがとうございました。終点 ${destJa}です。`
+  : isMorning
+    ? `ご乗車ありがとうございます。<span style="color: red;">特急</span>　${destJa}行きです。停車駅は、・・${[...stopsJaArr, destJa].join('・・')}です。`
+    : `ご乗車ありがとうございます。<span style="color: red;">特急</span>${tName}<span>${toFullWidth(num)}号　</span>${destJa}行きです。停車駅は、・・${[...stopsJaArr, destJa].join('・・')}です。`;
+
+  let txtEn = terminalState
+  ? `We are stopping at ${destEn} terminal.`
+  : isMorning
+    ? `This is the <span style="color: red;">limited express</span> bound for ${destEn}. `
+    : `This is the ${enMap[tName]} <span style="color: red;">limited express</span> No.${num} bound for ${destEn}. `;
+  // --- ここまで修正 ---
+  if (!terminalState) {
+  if (stopsEnArr.length > 0) {
+    let stopText;
+
+    if (stopsEnArr.length === 1) {
+      stopText = `${stopsEnArr[0]} station`;
+    } else {
+      stopText = `${stopsEnArr.slice(0, -1).join(', ')} and ${stopsEnArr[stopsEnArr.length - 1]} stations`;
+    }
+
+    txtEn += `We will be stopping at ${stopText} before arriving at ${destEn} terminal.`;
+  } else {
+    txtEn += `The next stop is ${destEn} terminal.`;
+  }
+}
+
+document.getElementById('content-2rows').classList.remove('hidden');
+const top = document.getElementById('row-top');
+const inner = document.getElementById('scroll-inner');
+
+for (let i = 0; i < 2; i++) {
+  // 日本語
+  if (!isValid()) return;
+
+  top.innerHTML = terminalState
+    ? `終点　${destJa}`
+    : (isMorning ? "" : `${tName}　${toFullWidth(num)}号`);
+
+  await runScroll(txtJa, inner);
+
+  // 英語
+  if (!isValid()) return;
+
+  top.innerHTML = terminalState
+    ? destEn
+    : (isMorning ? "" : `${toFullWidth(enMap[tName])}　${toFullWidth(num)}`);
+
+  await runScroll(txtEn, inner);
+}
+
+if (isValid()) reset();
+};
+
+window.runNext = async function() {
+  const sid = ++currentSeq, isValid = () => sid === currentSeq; reset();
+  const stIdx = document.getElementById('station-select').value;
+  const st = stations[stIdx];
+  const stJa = `<span class="orange">${fmt(st.ja)}</span>`;
+  const stEn = `<span class="orange">${st.en}</span><span style="color: white;">${st.code}</span>`;
+  const tJa = `次は${stJa}`, tEn = `The next stop is ${isTerminal ? '' : ''}${stEn.replace("NANPU", "NANPŪ")}${isTerminal ? '' : ''}.`;
+  const f = document.getElementById('text-frame');
+  for (let i = 0; i < 2; i++) {
+    if (!isValid()) return; await runScroll(tJa, f);
+    if (!isValid()) return; await runScroll(tEn, f);
+  }
+  if (isValid()) reset();
+};
+
+window.runSoon = async function() {
+  const sid = ++currentSeq, isValid = () => sid === currentSeq; reset();
+  const stIdx = document.getElementById('station-select').value;
+  const st = stations[stIdx];
+  const stJa = `<span class="orange">${fmt(st.ja)}</span>`;
+  const stEn = `<span class="orange">${st.en}</span><span style="color: white;">${st.code}</span>`;
+ const tJa = isTerminal
+  ? `まもなく終点 ${stJa}に着きます。`
+  : `まもなく${stJa}に着きます。`;
+
+const tEn = isTerminal
+  ? `We will arrive at ${stEn.replace("NANPU", "NANPŪ")} terminal in a few minutes.`
+  : `We will soon make a brief stop at ${stEn.replace("NANPU", "NANPŪ")}.`;
+
+const f = document.getElementById('text-frame');
+  for (let i = 0; i < 2; i++) {
+    if (!isValid()) return; await runScroll(tJa, f);
+    if (!isValid()) return; await runScroll(tEn, f);
+  }
+  if (!isValid()) return;
+  document.getElementById('static-arrival').classList.remove('hidden');
+  document.getElementById('static-arrival').className = `side-${reservedDoorSide}`;
+  while (isValid()) {
+    document.getElementById('arrival-top').innerHTML = `まもなく　${stJa}`;
+    document.getElementById('door-msg').innerText = "こちらのドアが開きます";
+    await new Promise(r => setTimeout(r, 3000));
+    if (!isValid()) return;
+    document.getElementById('arrival-top').innerHTML = stEn.replace("NANPU", "NANPŪ");
+    document.getElementById('door-msg').innerText = "Doors on this side will open";
+    await new Promise(r => setTimeout(r, 3000));
+  }
+};
+
+function reset() { document.getElementById('content-2rows').classList.add('hidden'); document.getElementById('static-arrival').classList.add('hidden'); document.getElementById('text-frame').style.visibility='hidden'; document.getAnimations().forEach(a => a.cancel()); }
+function toggleTerminal() { isTerminal = !isTerminal; document.getElementById('terminal-btn').className = isTerminal ? 'on' : 'off'; document.getElementById('terminal-btn').innerText = `終点：${isTerminal?'ON':'OFF'}`; }
+function setDoorSide(s) {
+  reservedDoorSide = s;
+
+  document.getElementById('sw-door-left').classList.toggle('active', s === 'left');
+  document.getElementById('sw-door-right').classList.toggle('active', s === 'right');
+
+  document.getElementById('reserved-status').innerText =
+    s === 'left' ? '左' : '右';
+}
+
+window.onload = () => { 
+  updateStationList(); 
+  updateTrainNums(); 
+  setCar(1); 
+  setSeat('reserved'); 
+
+  // グリーン席ボタンを強制的に消す処理を追加
+  const greenBtn = document.getElementById('sw-green');
+  if (greenBtn) {
+    greenBtn.style.display = 'none';
+  }
+};
+  </script>
+</body>
+</html>
